@@ -3,6 +3,8 @@ import cors from "cors";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import pinoHttp from "pino-http";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -11,6 +13,18 @@ const app: Express = express();
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean)
   : [];
+
+// Trust proxy when running behind a platform/load balancer (Railway, Render, etc.)
+app.set("trust proxy", 1);
+
+// Security headers
+app.use(helmet());
+
+// Basic rate limiting (configurable via env)
+const windowMs = Number(process.env.RATE_LIMIT_WINDOW_MS ?? String(15 * 60 * 1000)); // 15 minutes
+const maxRequests = Number(process.env.RATE_LIMIT_MAX ?? String(100));
+const limiter = rateLimit({ windowMs, max: maxRequests });
+app.use(limiter);
 
 const corsMiddleware = cors({
   origin(origin, callback) {

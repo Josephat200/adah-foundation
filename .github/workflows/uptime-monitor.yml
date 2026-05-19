@@ -1,0 +1,29 @@
+name: Uptime monitor
+
+on:
+  schedule:
+    - cron: '*/5 * * * *' # every 5 minutes
+  workflow_dispatch:
+
+jobs:
+  check-health:
+    runs-on: ubuntu-latest
+    env:
+      HEALTH_URL: ${{ secrets.HEALTH_URL }}
+    steps:
+      - name: Check health endpoint
+        run: |
+          if [ -z "$HEALTH_URL" ]; then
+            echo "HEALTH_URL secret not set. Aborting."; exit 1;
+          fi
+          echo "Pinging $HEALTH_URL"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$HEALTH_URL") || true
+          echo "Status: $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "Health check failed (HTTP $STATUS)"
+            gh issue create --title "[Uptime Monitor] Health check failed" --body "Health check to $HEALTH_URL returned $STATUS at $(date)" || true
+            exit 1
+          fi
+
+      - name: Success
+        run: echo "Health is OK"
