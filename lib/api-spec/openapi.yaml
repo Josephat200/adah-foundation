@@ -5,13 +5,13 @@ info:
   version: 0.1.0
   description: API specification
 servers:
-  - url: /api
+  - url: /api/v1
     description: Base API path
 tags:
   - name: health
     description: Health operations
 paths:
-  /healthz:
+  /health:
     get:
       operationId: healthCheck
       tags: [health]

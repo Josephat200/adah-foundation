@@ -1,10 +1,34 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import path from "node:path";
+import { existsSync } from "node:fs";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
+
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean)
+  : [];
+
+const corsMiddleware = cors({
+  origin(origin, callback) {
+    // Allow non-browser requests (no Origin header).
+    if (!origin) {
+      callback(null, true);
+      return;
+    }
+
+    if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error("CORS origin denied"));
+  },
+  credentials: true,
+});
 
 app.use(
   pinoHttp({
@@ -25,7 +49,7 @@ app.use(
     },
   }),
 );
-app.use(cors());
+app.use(corsMiddleware);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -38,15 +62,22 @@ app.get("/health", (_req, res) => {
 
 // Serve frontend static files in production
 if (process.env.NODE_ENV === "production") {
-  import("path").then(({ resolve }) => {
-    const frontendDist = resolve(import.meta.dirname, "../../adah-foundation/dist");
+  const frontendDist = path.resolve(import.meta.dirname, "../../adah-foundation/dist");
+  const frontendIndex = path.resolve(frontendDist, "index.html");
+
+  if (existsSync(frontendIndex)) {
     app.use(express.static(frontendDist));
 
-    // SPA fallback: serve index.html for all unmatched routes
+    // SPA fallback: serve index.html for all unmatched routes.
     app.get("*", (_req, res) => {
-      res.sendFile(resolve(frontendDist, "index.html"));
+      res.sendFile(frontendIndex);
     });
-  });
+  } else {
+    logger.info(
+      { frontendDist },
+      "Frontend build not found; running backend-only mode",
+    );
+  }
 }
 
 export default app;
