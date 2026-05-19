@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "lB-noCNWzyM1Iltplu5v4"
+uri = "file://artifacts/adah-foundation/src/assets/images/hero.png"
+type = "image"
+title = "Youth planting trees together"
+
+[[generated]]
+id = "6yVY9Vqeh8Ib7xuxM_2rf"
+uri = "file://artifacts/adah-foundation/src/assets/images/about.png"
+type = "image"
+title = "Community meeting in Kenya"
+
+[[generated]]
+id = "w85ibah7qT_mwHWT-ja0V"
+uri = "file://artifacts/adah-foundation/src/assets/images/services.png"
+type = "image"
+title = "Girls with dignity kits"
+
+[[generated]]
+id = "aE6jUMXtP0mBvOMt37Unp"
+uri = "file://artifacts/adah-foundation/src/assets/images/news.png"
+type = "image"
+title = "Kids playing ball outdoors"

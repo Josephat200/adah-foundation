@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "The Adah Foundation"
+version = "1.0.0"
+id = "artifacts/adah-foundation"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22909
+
+[services.development]
+run = "pnpm --filter @workspace/adah-foundation run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/adah-foundation", "run", "build" ]
+publicDir = "artifacts/adah-foundation/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22909"
+BASE_PATH = "/"
