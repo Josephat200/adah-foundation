@@ -4,7 +4,10 @@ WORKDIR /app
 
 RUN npm install -g pnpm
 
-COPY . .
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY lib ./lib
+COPY artifacts/api-server ./artifacts/api-server
+
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @workspace/api-server run build
 
@@ -14,12 +17,16 @@ WORKDIR /app
 RUN npm install -g pnpm && \
     apk add --no-cache dumb-init
 
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/artifacts/api-server ./artifacts/api-server
-COPY --from=builder /app/lib ./lib
+COPY lib ./lib
 
 ENV NODE_ENV=production
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD node -e "require('http').get('http://localhost:8080/api/v1/health', (r) => r.statusCode===200 ? process.exit(0) : process.exit(1))"
 
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "--enable-source-maps", "./artifacts/api-server/dist/index.mjs"]
