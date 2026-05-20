@@ -1,0 +1,54 @@
+# Multi-stage build for the adah-foundation frontend
+# Stage 1: Install all workspace dependencies
+FROM node:24-alpine AS deps
+WORKDIR /app
+
+RUN npm install -g pnpm
+
+# Copy pnpm workspace config and lockfile first for layer caching
+COPY .npmrc pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+
+# Copy all workspace package manifests so pnpm can resolve the graph
+COPY artifacts/adah-foundation/package.json ./artifacts/adah-foundation/
+COPY artifacts/api-server/package.json ./artifacts/api-server/
+COPY artifacts/mockup-sandbox/package.json ./artifacts/mockup-sandbox/
+COPY lib/api-client-react/package.json ./lib/api-client-react/
+COPY lib/api-spec/package.json ./lib/api-spec/
+COPY lib/api-zod/package.json ./lib/api-zod/
+COPY lib/db/package.json ./lib/db/
+COPY scripts/package.json ./scripts/
+
+RUN pnpm install --frozen-lockfile
+
+# Stage 2: Build the frontend
+FROM node:24-alpine AS builder
+WORKDIR /app
+
+RUN npm install -g pnpm
+
+# Restore installed node_modules from deps stage
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/artifacts/adah-foundation/node_modules ./artifacts/adah-foundation/node_modules
+
+# Copy full source so the build can resolve workspace libs and the vite config
+COPY . .
+
+# Build only the frontend package; PORT and BASE_PATH are required by vite.config.ts
+RUN PORT=3000 BASE_PATH=/ pnpm --filter @workspace/adah-foundation run build
+
+# Stage 3: Minimal production image — serve static files on port 3000
+FROM node:24-alpine
+WORKDIR /app
+
+# `serve` is a zero-config static file server with built-in SPA fallback support
+RUN npm install -g serve
+
+# Copy only the compiled frontend assets from the builder stage
+COPY --from=builder /app/artifacts/adah-foundation/dist/public ./public
+
+EXPOSE 3000
+
+ENV NODE_ENV=production
+
+# --single enables SPA routing: unknown paths fall back to index.html
+CMD ["serve", "--single", "--listen", "3000", "public"]
