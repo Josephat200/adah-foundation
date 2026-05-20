@@ -24,7 +24,7 @@ git push origin main
 1. Render Dashboard -> New -> Web Service
 2. Connect your GitHub repo
 3. Choose Docker environment
-4. Use `Dockerfile.backend` (or blueprint file `render.backend.yaml`)
+4. Use `Dockerfile.api` (or blueprint file `render.backend.yaml`)
 5. Set Health Check Path to `/api/v1/health`
 
 ## 4) Configure backend environment variables
