@@ -2,7 +2,7 @@ services:
   - type: web
     name: adah-foundation-backend
     env: docker
-    dockerfilePath: ./Dockerfile.backend
+    dockerfilePath: ./Dockerfile.api
     region: ohio
     plan: free
     healthCheckPath: /api/v1/health
